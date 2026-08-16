@@ -1,0 +1,409 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wonder — City</title>
+    <style>
+      :root {
+        --bg-0: #050b14;
+        --bg-1: #0b1525;
+        --bg-2: #101d33;
+        --text: #edf5ff;
+        --soft: rgba(188, 219, 255, 0.46);
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background:
+          radial-gradient(circle at 20% 20%, rgba(57, 88, 155, 0.38), transparent 20%),
+          radial-gradient(circle at 80% 20%, rgba(31, 54, 88, 0.36), transparent 24%),
+          linear-gradient(135deg, var(--bg-0) 0%, var(--bg-1) 30%, var(--bg-2) 100%);
+        color: var(--text);
+        font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          radial-gradient(2px 2px at 8% 12%, rgba(255,255,255,.7), transparent 60%),
+          radial-gradient(1.8px 1.8px at 20% 28%, rgba(255,255,255,.54), transparent 58%),
+          radial-gradient(2.2px 2.2px at 34% 18%, rgba(255,255,255,.7), transparent 56%);
+      }
+      .wrap {
+        width: min(900px, 72vw);
+        min-height: 100vh;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .card {
+        position: relative;
+        width: 100%;
+        padding: 56px 60px;
+        border-radius: 32px;
+        border: 1px solid rgba(163, 202, 255, 0.14);
+        background: linear-gradient(180deg, rgba(11, 18, 32, 0.72), rgba(8, 15, 25, 0.86));
+        box-shadow: 0 18px 60px rgba(15, 16, 22, 0.44);
+      }
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        color: rgba(189, 219, 255, 0.7);
+      }
+      h1 {
+        margin: 18px 0 12px;
+        font-size: clamp(2.6rem, 5vw, 5.2rem);
+        font-weight: 300;
+        letter-spacing: 0.06em;
+      }
+      .meta {
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(205, 232, 255, 0.7);
+      }
+      p {
+        margin-top: 24px;
+        max-width: 620px;
+        color: rgba(223, 236, 255, 0.82);
+        font-size: clamp(1rem, 1.5vw, 1.35rem);
+        line-height: 1.9;
+        font-weight: 300;
+      }
+      .summary {
+        margin-top: 20px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(170, 214, 255, 0.14);
+        color: rgba(233, 244, 255, 0.72);
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        line-height: 1.7;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+      }
+      .pref-hint {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: rgba(233, 244, 255, 0.72);
+      }
+      .pref-hint a {
+        color: rgba(170, 214, 255, 0.95);
+        text-decoration: none;
+      }
+      .mode-toggle {
+        display: inline-flex;
+        gap: 8px;
+        padding: 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(170, 214, 255, 0.18);
+        background: rgba(14, 24, 37, 0.28);
+      }
+      .mode-btn {
+        margin-top: 0;
+        border: 1px solid transparent;
+        background: transparent;
+        color: rgba(233, 244, 255, 0.72);
+        padding: 8px 18px;
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .mode-btn.active {
+        background: rgba(170, 214, 255, 0.08);
+        border-color: rgba(170, 214, 255, 0.18);
+        color: rgba(255, 255, 255, 0.95);
+      }
+      .spots {
+        margin-top: 22px;
+        display: grid;
+        gap: 10px;
+      }
+      .spot-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(170, 214, 255, 0.12);
+      }
+      .spot-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+      }
+      .spot-main input {
+        accent-color: #9cc5ff;
+      }
+      .spot-name {
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+      }
+      .spot-tag {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: rgba(170, 214, 255, 0.08);
+        color: rgba(233, 244, 255, 0.8);
+      }
+      .spot-tag.reco {
+        background: rgba(124, 194, 255, 0.12);
+        color: #dfeeff;
+      }
+      .return-btn {
+        margin-top: 28px;
+        border: 1px solid rgba(170, 214, 255, 0.26);
+        background: rgba(14, 24, 37, 0.32);
+        color: rgba(233, 244, 255, 0.82);
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <div class="topbar">
+          <div id="prefHint" class="pref-hint" style="display:none;">
+            做一下旅行人格测试，获取专属推荐 → <a href="test.html">去测试</a>
+          </div>
+          <div class="mode-toggle">
+            <button class="mode-btn active" data-mode="ai" type="button">AI推荐</button>
+            <button class="mode-btn" data-mode="manual" type="button">手动选择</button>
+          </div>
+        </div>
+
+        <div class="eyebrow">City story</div>
+        <h1 id="cityName">城市</h1>
+        <div class="meta" id="cityRegion">地区</div>
+        <p id="cityDescription">一句话描述。</p>
+        <div id="preferenceSummary" class="summary" style="display:none;"></div>
+        <div id="spotList" class="spots"></div>
+        <button class="return-btn" type="button" onclick="window.location.href='index.html'">返回地图</button>
+      </div>
+    </div>
+
+    <script>
+      const cityMap = {
+        chengdu: { name: '成都', region: '西南', description: '天府之国的慢时光，山水与烟火并行。' },
+        chongqing: { name: '重庆', region: '西南', description: '山城夜色在江水间缓缓展开，像一场柔和的灯会。' },
+        dali: { name: '大理', region: '西南', description: '苍山洱海之间，风和光都像被温柔照亮。' },
+        hangzhou: { name: '杭州', region: '华东', description: '西湖的晨雾与古城的余韵，轻轻把时间放慢。' },
+        suzhou: { name: '苏州', region: '华东', description: '水巷的暗影与桥影，像一页被风吹开的旧诗。' },
+        xiamen: { name: '厦门', region: '华东', description: '海风一过，城市像一枚被海水打磨的琉璃。' },
+        xian: { name: '西安', region: '西北', description: '长安的光在古城里缓缓翻卷，像一段仍在流动的历史。' },
+        beijing: { name: '北京', region: '华北', description: '城与天的边界很薄，光在暮色里自然落下一层静谧。' },
+        changsha: { name: '长沙', region: '华南', description: '烟火和霧气揉在一起，像一座温暖而有呼吸的城市。' },
+        qingdao: { name: '青岛', region: '华东', description: '海边的天光总比想象中更澄澈，也更自由。' }
+      };
+
+      const cityAttractions = {
+        chengdu: [
+          { name: '宽窄巷子', tag: '热门景点', type: 'hot' },
+          { name: '锦里', tag: '慢游', type: 'light' },
+          { name: '小吃一条街', tag: '美食', type: 'food' },
+          { name: '成都大熊猫繁育研究基地', tag: '家庭', type: 'family' }
+        ],
+        chongqing: [
+          { name: '洪崖洞', tag: '热门景点', type: 'hot' },
+          { name: '解放碑步行街', tag: '慢游', type: 'light' },
+          { name: '山城美食街', tag: '美食', type: 'food' },
+          { name: '长江索道', tag: '家庭', type: 'family' }
+        ],
+        dali: [
+          { name: '洱海骑行', tag: '热门景点', type: 'hot' },
+          { name: '古城步行', tag: '慢游', type: 'light' },
+          { name: '鲜花饼店', tag: '美食', type: 'food' },
+          { name: '崇圣寺三塔', tag: '家庭', type: 'family' }
+        ],
+        hangzhou: [
+          { name: '西湖湖滨', tag: '热门景点', type: 'hot' },
+          { name: '西溪湿地', tag: '慢游', type: 'light' },
+          { name: '老街小酿', tag: '美食', type: 'food' },
+          { name: '宋城景区', tag: '家庭', type: 'family' }
+        ],
+        suzhou: [
+          { name: '拙政园', tag: '热门景点', type: 'hot' },
+          { name: '平江路', tag: '慢游', type: 'light' },
+          { name: '本帮菜老店', tag: '美食', type: 'food' },
+          { name: '苏州博物馆', tag: '家庭', type: 'family' }
+        ],
+        xiamen: [
+          { name: '鼓浪屿', tag: '热门景点', type: 'hot' },
+          { name: '环岛路', tag: '慢游', type: 'light' },
+          { name: '海鲜市场', tag: '美食', type: 'food' },
+          { name: '厦门海底世界', tag: '家庭', type: 'family' }
+        ],
+        xian: [
+          { name: '兵马俑', tag: '热门景点', type: 'hot' },
+          { name: '大唐不夜城', tag: '慢游', type: 'light' },
+          { name: '肉夹馍老店', tag: '美食', type: 'food' },
+          { name: '西安城墙', tag: '家庭', type: 'family' }
+        ],
+        beijing: [
+          { name: '故宫', tag: '热门景点', type: 'hot' },
+          { name: '颐和园', tag: '慢游', type: 'light' },
+          { name: '胡同小馆', tag: '美食', type: 'food' },
+          { name: '北京环球度假区', tag: '家庭', type: 'family' }
+        ],
+        changsha: [
+          { name: '橘子洲头', tag: '热门景点', type: 'hot' },
+          { name: '岳麓书院', tag: '慢游', type: 'light' },
+          { name: '长沙米粉店', tag: '美食', type: 'food' },
+          { name: '湖南省博物馆', tag: '家庭', type: 'family' }
+        ],
+        qingdao: [
+          { name: '栈桥', tag: '热门景点', type: 'hot' },
+          { name: '海滨步道', tag: '慢游', type: 'light' },
+          { name: '海鲜烧烤', tag: '美食', type: 'food' },
+          { name: '海底世界', tag: '家庭', type: 'family' }
+        ]
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const key = params.get('city') || 'chengdu';
+      const city = cityMap[key] || cityMap.chengdu;
+      const pref = JSON.parse(localStorage.getItem('wonder_preferences') || 'null');
+      const spotList = document.getElementById('spotList');
+      const prefHint = document.getElementById('prefHint');
+      const summaryEl = document.getElementById('preferenceSummary');
+      const modeButtons = [...document.querySelectorAll('.mode-btn')];
+      let currentMode = pref && pref.answers ? 'ai' : 'manual';
+      let selectedSpots = new Set();
+
+      document.getElementById('cityName').textContent = city.name;
+      document.getElementById('cityRegion').textContent = city.region;
+      document.getElementById('cityDescription').textContent = city.description;
+
+      function getAnswerValue(answers, index) {
+        const raw = answers && answers[index];
+        if (raw === undefined || raw === null || raw === '') return null;
+        return String(raw).trim();
+      }
+
+      function buildRecommendedSpots() {
+        const answers = pref && pref.answers ? pref.answers : {};
+        const list = cityAttractions[key] || cityAttractions.chengdu;
+        let result = [...list];
+
+        const q1 = getAnswerValue(answers, 0);
+        if (q1 === '0') {
+          result = result.filter(item => item.type === 'hot');
+        } else if (q1 === '1') {
+          result = result.filter(item => item.type === 'light' || item.type === 'family');
+        } else if (q1 === '2') {
+          result = result.filter(item => item.type === 'food');
+        }
+
+        const q5 = getAnswerValue(answers, 4);
+        if (q5 === '2') {
+          result = result.filter(item => item.type === 'family' || item.type === 'light');
+        }
+
+        if (!result.length) {
+          result = list.slice(0, 2);
+        }
+
+        return result.slice(0, 3);
+      }
+
+      function renderModeButtons() {
+        modeButtons.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === currentMode);
+        });
+      }
+
+      function renderSpots() {
+        const list = cityAttractions[key] || cityAttractions.chengdu;
+        const recommended = buildRecommendedSpots();
+        const recommendedSet = new Set(recommended.map(item => item.name));
+        selectedSpots = new Set(currentMode === 'ai' ? recommendedSet : list.map(item => item.name).slice(0, 2));
+
+        spotList.innerHTML = list.map((item) => {
+          const checked = selectedSpots.has(item.name) ? 'checked' : '';
+          const showReco = currentMode === 'ai' && recommendedSet.has(item.name);
+          return `
+            <label class="spot-item">
+              <div class="spot-main">
+                <input type="checkbox" ${checked} data-name="${item.name}" ${currentMode === 'ai' ? 'disabled' : ''} />
+                <span class="spot-name">${item.name}</span>
+              </div>
+              <span class="spot-tag ${showReco ? 'reco' : ''}">${showReco ? '为你推荐' : item.tag}</span>
+            </label>
+          `;
+        }).join('');
+
+        if (currentMode === 'manual') {
+          spotList.querySelectorAll('input[type="checkbox"]').forEach(input => {
+            input.addEventListener('change', function () {
+              const name = this.dataset.name;
+              if (this.checked) {
+                selectedSpots.add(name);
+              } else {
+                selectedSpots.delete(name);
+              }
+            });
+          });
+        }
+      }
+
+      function bindModeSwitch() {
+        modeButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentMode = btn.dataset.mode;
+            renderModeButtons();
+            renderSpots();
+          });
+        });
+      }
+
+      if (pref && pref.answers) {
+        console.log('用户偏好已加载');
+        const labels = ['A', 'B', 'C'];
+        const entries = Object.entries(pref.answers).slice(0, 3).map(([index, value]) => {
+          const q = Number(index) + 1;
+          if (typeof value === 'string' && value.trim()) {
+            return `Q${q}: ${value.trim().slice(0, 10)}${value.trim().length > 10 ? '…' : ''}`;
+          }
+          return `Q${q}: ${labels[Number(value)] || '未选'}`;
+        });
+        summaryEl.textContent = `已加载偏好：${entries.join(' / ')}`;
+        summaryEl.style.display = 'block';
+      } else {
+        prefHint.style.display = 'block';
+        currentMode = 'manual';
+      }
+
+      renderModeButtons();
+      bindModeSwitch();
+      renderSpots();
+    </script>
+  </body>
+</html>

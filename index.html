@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>wonder · 旅行探索</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080b10;
+            color: #eae5df;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .map-container {
+            position: relative;
+            width: 92vw;
+            max-width: 1200px;
+            height: 85vh;
+            max-height: 800px;
+            background: radial-gradient(ellipse at 50% 50%, #141a24 0%, #080b10 90%);
+            border-radius: 48px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            box-shadow: inset 0 0 120px rgba(255, 255, 255, 0.01);
+            overflow: hidden;
+            cursor: default;
+        }
+
+        /* ===== 引导文字 ===== */
+        .hint {
+            position: absolute;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            font-weight: 200;
+            letter-spacing: 4px;
+            color: rgba(200, 185, 170, 0.1);
+            pointer-events: none;
+            z-index: 5;
+            animation: fadeHint 4s ease-in-out infinite;
+        }
+        @keyframes fadeHint {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+
+        /* ===== 背景装饰点 ===== */
+        .map-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.05), transparent),
+                radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.03), transparent),
+                radial-gradient(1.5px 1.5px at 50% 10%, rgba(255,255,255,0.07), transparent),
+                radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.03), transparent),
+                radial-gradient(1px 1px at 90% 40%, rgba(255,255,255,0.04), transparent),
+                radial-gradient(1px 1px at 15% 85%, rgba(255,255,255,0.03), transparent);
+            background-size: 100% 100%;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        /* ===== 区域 ===== */
+        .region {
+            position: absolute;
+            cursor: pointer;
+            text-align: center;
+            transform: translate(-50%, -50%);
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            padding: 20px 30px;
+            border-radius: 40px;
+            border: 1px solid transparent;
+            z-index: 2;
+        }
+        .region .label {
+            font-size: 20px;
+            font-weight: 200;
+            letter-spacing: 10px;
+            color: rgba(200, 185, 170, 0.15);
+            transition: all 0.5s ease;
+        }
+        .region .sub-label {
+            font-size: 10px;
+            font-weight: 200;
+            letter-spacing: 2px;
+            color: rgba(200, 185, 170, 0.04);
+            display: block;
+            margin-top: 4px;
+            transition: all 0.5s ease;
+        }
+        .region:hover {
+            border-color: rgba(200, 185, 170, 0.06);
+            background: rgba(255, 255, 255, 0.01);
+        }
+        .region:hover .label {
+            color: rgba(200, 185, 170, 0.4);
+        }
+        .region:hover .sub-label {
+            color: rgba(200, 185, 170, 0.08);
+        }
+        .region.active {
+            border-color: rgba(200, 185, 170, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .region.active .label {
+            color: rgba(200, 185, 170, 0.5);
+        }
+        .region.active .sub-label {
+            color: rgba(200, 185, 170, 0.1);
+        }
+
+        /* ===== 城市光点 ===== */
+        .city {
+            position: absolute;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+            transform: scale(0.7);
+            z-index: 10;
+        }
+        .city.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+        .city .dot {
+            width: 14px;
+            height: 14px;
+            margin: 0 auto 8px auto;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fff5ec, #e8ddd0);
+            box-shadow: 0 0 30px rgba(240, 228, 216, 0.2);
+            transition: all 0.4s ease;
+            animation: pulse 3.5s ease-in-out infinite;
+        }
+        .city .name {
+            font-size: 15px;
+            font-weight: 300;
+            letter-spacing: 3px;
+            color: rgba(200, 185, 170, 0.25);
+            transition: all 0.4s ease;
+        }
+        .city .tag {
+            font-size: 11px;
+            font-weight: 200;
+            letter-spacing: 0.5px;
+            color: rgba(200, 185, 170, 0.04);
+            display: block;
+            margin-top: 2px;
+            transition: all 0.4s ease;
+            white-space: nowrap;
+        }
+
+        .city:hover .dot {
+            transform: scale(1.7);
+            box-shadow: 0 0 60px rgba(240, 228, 216, 0.4);
+            animation: none;
+        }
+        .city:hover .name {
+            color: rgba(240, 228, 216, 0.75);
+        }
+        .city:hover .tag {
+            color: rgba(200, 185, 170, 0.15);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.15); opacity: 1; }
+        }
+
+        /* ===== 底部文案 ===== */
+        .map-footer {
+            position: absolute;
+            bottom: 28px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 200;
+            letter-spacing: 4px;
+            color: rgba(200, 185, 170, 0.04);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* ===== 右上角测试入口 ===== */
+        .test-link {
+            position: absolute;
+            top: 24px;
+            right: 32px;
+            color: rgba(200, 185, 170, 0.08);
+            font-size: 13px;
+            font-weight: 200;
+            letter-spacing: 2px;
+            text-decoration: none;
+            transition: all 0.4s ease;
+            z-index: 20;
+        }
+        .test-link:hover {
+            color: rgba(200, 185, 170, 0.25);
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            .region .label { font-size: 14px; letter-spacing: 6px; }
+            .region { padding: 14px 20px; }
+            .city .name { font-size: 12px; letter-spacing: 2px; }
+            .city .dot { width: 11px; height: 11px; }
+            .map-container { width: 96vw; height: 90vh; border-radius: 24px; }
+            .hint { font-size: 11px; top: 18px; }
+        }
+        @media (max-width: 480px) {
+            .region .label { font-size: 11px; letter-spacing: 4px; }
+            .region { padding: 10px 14px; }
+            .city .name { font-size: 10px; }
+            .city .tag { font-size: 8px; }
+            .test-link { top: 16px; right: 18px; font-size: 11px; }
+            .hint { font-size: 10px; top: 14px; letter-spacing: 2px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="map-container" id="mapContainer">
+        <div class="hint">✦ 点击区域 · 探索城市 ✦</div>
+        <a href="test.html" class="test-link">旅行人格测试 →</a>
+        <div class="map-footer">— 选择一个地方，出发 —</div>
+    </div>
+
+    <script>
+        // ================================================================
+        //  数据
+        // ================================================================
+        const regions = [
+            { id: 'southwest', label: '西 南', sub: '云 · 川 · 渝', left: 26, top: 68 },
+            { id: 'east', label: '华 东', sub: '江 · 浙 · 沪', left: 78, top: 52 },
+            { id: 'northwest', label: '西 北', sub: '陕 · 甘 · 青', left: 16, top: 28 },
+            { id: 'north', label: '华 北', sub: '京 · 津 · 冀', left: 50, top: 20 },
+            { id: 'south', label: '华 南', sub: '粤 · 闽 · 琼', left: 58, top: 82 }
+        ];
+
+        const cities = [
+            { id: 'chengdu', name: '成都', region: 'southwest', left: 24, top: 64, desc: '一个你来了就不想走的地方' },
+            { id: 'chongqing', name: '重庆', region: 'southwest', left: 32, top: 70, desc: '山城 · 雾都 · 火锅' },
+            { id: 'dali', name: '大理', region: 'southwest', left: 16, top: 76, desc: '风里有自由的味道' },
+            { id: 'hangzhou', name: '杭州', region: 'east', left: 76, top: 48, desc: '江南忆，最忆是杭州' },
+            { id: 'suzhou', name: '苏州', region: 'east', left: 80, top: 44, desc: '园林与水巷的温柔' },
+            { id: 'xiamen', name: '厦门', region: 'east', left: 86, top: 64, desc: '海风把焦虑吹散' },
+            { id: 'xian', name: '西安', region: 'northwest', left: 22, top: 32, desc: '每一步都踩在历史上' },
+            { id: 'beijing', name: '北京', region: 'north', left: 50, top: 18, desc: '古老与年轻的交错' },
+            { id: 'changsha', name: '长沙', region: 'south', left: 54, top: 66, desc: '烟火气与不夜城' },
+            { id: 'qingdao', name: '青岛', region: 'east', left: 66, top: 28, desc: '红瓦绿树，碧海蓝天' }
+        ];
+
+        // ================================================================
+        //  渲染
+        // ================================================================
+        const container = document.getElementById('mapContainer');
+
+        // 渲染区域
+        regions.forEach(r => {
+            const div = document.createElement('div');
+            div.className = 'region';
+            div.dataset.region = r.id;
+            div.style.left = r.left + '%';
+            div.style.top = r.top + '%';
+            div.innerHTML = `
+                <div class="label">${r.label}</div>
+                <span class="sub-label">${r.sub}</span>
+            `;
+            container.appendChild(div);
+        });
+
+        // 渲染城市（全部隐藏）
+        const cityElements = [];
+        cities.forEach(c => {
+            const div = document.createElement('div');
+            div.className = 'city';
+            div.dataset.city = c.id;
+            div.dataset.region = c.region;
+            div.style.left = c.left + '%';
+            div.style.top = c.top + '%';
+            div.innerHTML = `
+                <div class="dot"></div>
+                <div class="name">${c.name}</div>
+                <span class="tag">${c.desc}</span>
+            `;
+            div.addEventListener('click', () => {
+                window.location.href = `city.html?city=${c.id}`;
+            });
+            container.appendChild(div);
+            cityElements.push(div);
+        });
+
+        // ================================================================
+        //  交互：点击区域 → 显示该区域的城市
+        // ================================================================
+        let currentRegion = null;
+
+        document.querySelectorAll('.region').forEach(el => {
+            el.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const regionId = this.dataset.region;
+                if (currentRegion === regionId) {
+                    // 如果已展开，收拢所有城市
+                    cityElements.forEach(c => c.classList.remove('visible'));
+                    document.querySelectorAll('.region').forEach(r => r.classList.remove('active'));
+                    currentRegion = null;
+                    return;
+                }
+
+                // 隐藏所有城市
+                cityElements.forEach(c => c.classList.remove('visible'));
+
+                // 显示当前区域的城市
+                cityElements.forEach(c => {
+                    if (c.dataset.region === regionId) {
+                        c.classList.add('visible');
+                    }
+                });
+
+                // 高亮当前区域
+                document.querySelectorAll('.region').forEach(r => r.classList.remove('active'));
+                this.classList.add('active');
+
+                currentRegion = regionId;
+            });
+        });
+
+        // ================================================================
+        //  点击空白区域收拢
+        // ================================================================
+        container.addEventListener('click', function(e) {
+            if (e.target === this || e.target.closest('.map-footer')) {
+                cityElements.forEach(c => c.classList.remove('visible'));
+                document.querySelectorAll('.region').forEach(r => r.classList.remove('active'));
+                currentRegion = null;
+            }
+        });
+
+        // ================================================================
+        //  默认展开第一个区域（西南），让用户一进来就有内容看
+        // ================================================================
+        setTimeout(() => {
+            const firstRegion = document.querySelector('.region');
+            if (firstRegion) {
+                firstRegion.click();
+            }
+        }, 400);
+
+        // ================================================================
+        //  淡入
+        // ================================================================
+        document.body.style.opacity = '0';
+        document.body.style.transition = 'opacity 1.2s ease';
+        setTimeout(() => { document.body.style.opacity = '1'; }, 80);
+    </script>
+</body>
+</html>
